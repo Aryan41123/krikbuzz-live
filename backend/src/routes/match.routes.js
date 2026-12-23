@@ -1,24 +1,16 @@
 import express from "express";
 
-import {
-  getMatches,
-  getMatchBalls,
-} from "../controllers/match.controller.js";
+import { getMatches, getMatchBalls } from "../controllers/match.controller.js";
+import { controlSimulator } from "../controllers/simulator.controller.js";
+import { simulatorSchema } from "../services/simulator.validation.js";
 
-import {
-  addDelivery,
-} from "../controllers/scoring.controller.js";
+import { addDelivery } from "../controllers/scoring.controller.js";
 
-import {
-  protect,
-  authorize,
-} from "../middleware/auth.middleware.js";
+import { protect, authorize } from "../middleware/auth.middleware.js";
 
 import { validate } from "../middleware/validate.js";
 
-import {
-  deliverySchema,
-} from "../services/scoring.validation.js";
+import { deliverySchema } from "../services/scoring.validation.js";
 
 const router = express.Router();
 
@@ -31,7 +23,15 @@ router.post(
   protect,
   authorize("admin"),
   validate(deliverySchema),
-  addDelivery
+  addDelivery,
+);
+
+router.post(
+  "/:id/simulate",
+  protect,
+  authorize("admin"),
+  validate(simulatorSchema),
+  controlSimulator,
 );
 
 export default router;
