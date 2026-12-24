@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import http from "http";
 import { Server } from "socket.io";
 import { configureSocket } from "./src/services/socket.service.js";
+import commentaryRoutes from "./routes/commentary.routes.js";
 import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
@@ -37,6 +38,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/matches", matchRoutes);
 app.use("/api/matches", chatRoutes);
+app.use("/api/matches", commentaryRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
