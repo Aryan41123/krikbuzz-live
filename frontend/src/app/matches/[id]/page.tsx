@@ -10,8 +10,8 @@ import { useAuth } from "@/context/AuthContext";
 import { getMatches, Match } from "@/services/match.services";
 import { getMatchBalls } from "@/services/ball.service";
 import { Ball } from "@/types/cricket";
+import ChatPanel from "@/components/ChatPanel";
 import { createMatchSocket } from "@/lib/socket";
-
 
 const formatOvers = (legalBalls: number) => {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -59,7 +59,7 @@ function LiveMatchContent() {
 
     if (newBalls.length > 0) {
       setBalls((previous) =>
-        [...previous, ...newBalls].sort((a, b) => a.seq - b.seq)
+        [...previous, ...newBalls].sort((a, b) => a.seq - b.seq),
       );
     }
   }, []);
@@ -83,7 +83,7 @@ function LiveMatchContent() {
         const response = await getMatches();
 
         const selectedMatch = response.matches.find(
-          (item) => item.matchId === matchId
+          (item) => item.matchId === matchId,
         );
 
         if (!selectedMatch) {
@@ -98,9 +98,7 @@ function LiveMatchContent() {
         addBalls(ballResponse.balls || []);
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Unable to load match"
-          );
+          setError(err instanceof Error ? err.message : "Unable to load match");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -136,7 +134,7 @@ function LiveMatchContent() {
             : response?.balls || [];
 
           addBalls(catchupBalls);
-        }
+        },
       );
     });
 
@@ -187,26 +185,22 @@ function LiveMatchContent() {
 
   // Derive the current innings score from its saved deliveries.
   const currentInningsBalls = balls.filter(
-    (ball) => ball.innings === match.currentInnings
+    (ball) => ball.innings === match.currentInnings,
   );
 
   const runs = currentInningsBalls.reduce(
     (total, ball) => total + ball.totalRuns,
-    0
+    0,
   );
 
-  const wickets = currentInningsBalls.filter(
-    (ball) => Boolean(ball.wicketType)
+  const wickets = currentInningsBalls.filter((ball) =>
+    Boolean(ball.wicketType),
   ).length;
 
-  const legalBalls = currentInningsBalls.filter(
-    (ball) => ball.isLegal
-  ).length;
+  const legalBalls = currentInningsBalls.filter((ball) => ball.isLegal).length;
 
   const runRate =
-    legalBalls > 0
-      ? ((runs / legalBalls) * 6).toFixed(2)
-      : "0.00";
+    legalBalls > 0 ? ((runs / legalBalls) * 6).toFixed(2) : "0.00";
 
   const commentary = [...currentInningsBalls].reverse();
 
@@ -229,9 +223,7 @@ function LiveMatchContent() {
               {match.teams[0]?.name ?? "Team A"} vs{" "}
               {match.teams[1]?.name ?? "Team B"}
             </p>
-            <h1 className="mt-1 text-2xl font-bold">
-              Live Match Centre
-            </h1>
+            <h1 className="mt-1 text-2xl font-bold">Live Match Centre</h1>
           </div>
 
           <div className="flex items-center gap-2 text-sm">
@@ -251,7 +243,8 @@ function LiveMatchContent() {
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-400">
               {match.teams[
-                innings?.battingTeamIndex ?? (match.currentInnings === 1 ? 0 : 1)
+                innings?.battingTeamIndex ??
+                  (match.currentInnings === 1 ? 0 : 1)
               ]?.name ?? "Batting Team"}
             </span>
 
@@ -296,6 +289,9 @@ function LiveMatchContent() {
 
           <Leaderboard matchId={match.matchId} />
         </div>
+        <div className="mt-8">
+          <ChatPanel matchId={match.matchId} />
+        </div>
 
         {/* Commentary */}
         <div className="mt-8">
@@ -339,9 +335,7 @@ function LiveMatchContent() {
                         : "text-white"
                   }`}
                 >
-                  {ball.wicketType
-                    ? "W"
-                    : ball.totalRuns}
+                  {ball.wicketType ? "W" : ball.totalRuns}
                 </span>
               </div>
             ))}
