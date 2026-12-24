@@ -7,7 +7,7 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 export const generateCommentary = async (ball, matchContext) => {
   const prompt = `
@@ -19,7 +19,7 @@ Match context:
 ${JSON.stringify(matchContext)}
 
 Delivery details:
-- Batter: ${ball.batter}
+- Batter: ${ball.batsman || ball.batter || "Batter"}
 - Bowler: ${ball.bowler}
 - Batter runs: ${ball.batterRuns}
 - Extra type: ${ball.extraType}

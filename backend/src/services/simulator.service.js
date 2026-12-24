@@ -2,6 +2,7 @@
 import Match from "../models/Match.js";
 import { recordDelivery } from "./scoring.service.js";
 import { broadcastBall } from "./socket.service.js";
+import { generateAndBroadcastCommentary } from "./commentary.pipeline.js";
 
 const activeSimulators = new Map();
 const DELIVERY_INTERVAL = 3000;
@@ -70,6 +71,7 @@ export const startSimulator = (matchId, io) => {
       );
 
       await broadcastBall(io, ball.toObject());
+      void generateAndBroadcastCommentary(ball, io);
 
       console.log(
         `Simulator: ${matchId} | seq ${ball.seq} | ${ball.totalRuns} runs`
