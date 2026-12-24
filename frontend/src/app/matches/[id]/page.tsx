@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import Navbar from "@/components/Navbar";
+import PredictionPanel from "@/components/PredictionPanel";
+import Leaderboard from "@/components/Leaderboard";
 import { useAuth } from "@/context/AuthContext";
 import { getMatches, Match } from "@/services/match.services";
 import { getMatchBalls } from "@/services/ball.service";
 import { Ball } from "@/types/cricket";
 import { createMatchSocket } from "@/lib/socket";
+
 
 const formatOvers = (legalBalls: number) => {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -25,7 +28,7 @@ const getBallLabel = (ball: Ball) => {
   return `${ball.totalRuns} RUN${ball.totalRuns === 1 ? "" : "S"}`;
 };
 
-export default function LiveMatchPage() {
+function LiveMatchContent() {
   const params = useParams<{ id: string }>();
   const matchId = params.id;
 
@@ -207,6 +210,13 @@ export default function LiveMatchPage() {
 
   const commentary = [...currentInningsBalls].reverse();
 
+  const nextOver = Math.floor(legalBalls / 6) + 1;
+  const predictionDisabled =
+    match.status !== "live" ||
+    !innings ||
+    innings.isComplete ||
+    nextOver > match.oversLimit;
+
   return (
     <main className="min-h-screen bg-[#080f1c] text-white">
       <Navbar />
@@ -275,6 +285,18 @@ export default function LiveMatchPage() {
           </div>
         </div>
 
+        {/* Predictions & Leaderboard */}
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <PredictionPanel
+            matchId={match.matchId}
+            innings={match.currentInnings}
+            over={nextOver}
+            disabled={predictionDisabled}
+          />
+
+          <Leaderboard matchId={match.matchId} />
+        </div>
+
         {/* Commentary */}
         <div className="mt-8">
           <h2 className="text-xl font-bold">Ball-by-Ball Commentary</h2>
@@ -327,5 +349,19 @@ export default function LiveMatchPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LiveMatchPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#080f1c] p-8 text-white">
+          Loading match...
+        </main>
+      }
+    >
+      <LiveMatchContent />
+    </Suspense>
   );
 }
