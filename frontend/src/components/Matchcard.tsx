@@ -2,17 +2,23 @@ import Link from "next/link";
 import { Match } from "@/services/match.services";
 
 export default function MatchCard({ match }: { match: Match }) {
-  const innings = match.innings[match.currentInnings - 1];
+  const innings =
+    match.innings.find((item) => item.number === match.currentInnings) ??
+    match.innings[match.currentInnings - 1];
 
-  const overs = innings
-    ? `${Math.floor(innings.legalBalls / 6)}.${innings.legalBalls % 6}`
-    : "0.0";
+  const teamA = match.teams[0]?.name ?? "Team A";
+  const teamB = match.teams[1]?.name ?? "Team B";
+  const overs =
+    innings?.overs ??
+    (innings
+      ? `${Math.floor(innings.legalBalls / 6)}.${innings.legalBalls % 6}`
+      : "0.0");
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#111c2d] p-5 transition hover:border-green-400/40">
       <div className="flex items-center justify-between">
         <span className="text-xs uppercase tracking-wider text-gray-400">
-          {match.teamA} vs {match.teamB}
+          {teamA} vs {teamB}
         </span>
 
         <span
@@ -28,7 +34,7 @@ export default function MatchCard({ match }: { match: Match }) {
 
       <div className="mt-6">
         <h2 className="text-xl font-bold text-white">
-          {match.teamA} vs {match.teamB}
+          {teamA} vs {teamB}
         </h2>
 
         {innings && (
@@ -43,7 +49,7 @@ export default function MatchCard({ match }: { match: Match }) {
 
             {innings.runRate !== undefined && (
               <p className="text-sm text-gray-400">
-                Run Rate: {innings.runRate.toFixed(2)}
+                Run Rate: {innings.runRate}
               </p>
             )}
           </div>

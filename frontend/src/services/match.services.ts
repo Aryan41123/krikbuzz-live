@@ -1,19 +1,27 @@
 import { apiRequest } from "@/lib/api";
 
+export interface Team {
+  _id: string;
+  name: string;
+  shortName: string;
+}
+
 export interface Innings {
+  number: number;
+  battingTeamIndex: number;
+  bowlingTeamIndex: number;
   runs: number;
   wickets: number;
-  legalBalls: number;
+  legalBalls: number;   
   extras: number;
   isComplete: boolean;
-  runRate?: number;
+  overs: string;
+  runRate: string;
 }
 
 export interface Match {
-  _id: string;
   matchId: string;
-  teamA: string;
-  teamB: string;
+  teams: Team[];
   status: "live" | "upcoming" | "completed";
   currentInnings: number;
   innings: Innings[];
