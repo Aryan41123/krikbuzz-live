@@ -1,7 +1,7 @@
-
 import mongoose from "mongoose";
 import Match from "../models/Match.js";
 import Ball from "../models/Ball.js";
+import { evaluateOver } from "./prediction-evaluation.service.js";
 
 export const recordDelivery = async (matchId, delivery) => {
   const session = await mongoose.startSession();
@@ -25,7 +25,7 @@ export const recordDelivery = async (matchId, delivery) => {
       }
 
       const innings = match.innings.find(
-        (item) => item.number === match.currentInnings
+        (item) => item.number === match.currentInnings,
       );
 
       if (!innings || innings.isComplete) {
@@ -59,23 +59,17 @@ export const recordDelivery = async (matchId, delivery) => {
         throw error;
       }
 
-      if (
-        (extraType === "wide" || extraType === "noBall") &&
-        extraRuns < 1
-      ) {
+      if ((extraType === "wide" || extraType === "noBall") && extraRuns < 1) {
         const error = new Error(
-          "Wide and no-ball must include at least one penalty run"
+          "Wide and no-ball must include at least one penalty run",
         );
         error.statusCode = 400;
         throw error;
       }
 
-      if (
-        (extraType === "bye" || extraType === "legBye") &&
-        batterRuns !== 0
-      ) {
+      if ((extraType === "bye" || extraType === "legBye") && batterRuns !== 0) {
         const error = new Error(
-          "Bye and leg-bye deliveries cannot have batter runs"
+          "Bye and leg-bye deliveries cannot have batter runs",
         );
         error.statusCode = 400;
         throw error;
@@ -114,7 +108,7 @@ export const recordDelivery = async (matchId, delivery) => {
             dismissedBatter,
           },
         ],
-        { session }
+        { session },
       );
 
       savedBall = ball[0];
@@ -129,15 +123,21 @@ export const recordDelivery = async (matchId, delivery) => {
       if (isLegal) {
         innings.legalBalls += 1;
       }
+      
+      if (isLegal && innings.legalBalls % 6 === 0) {
+        await evaluateOver({
+          matchId,
+          innings: match.currentInnings,
+          over,
+          session,
+        });
+      }
 
       match.nextSeq += 1;
 
       const maxLegalBalls = match.oversLimit * 6;
 
-      if (
-        innings.wickets >= 10 ||
-        innings.legalBalls >= maxLegalBalls
-      ) {
+      if (innings.wickets >= 10 || innings.legalBalls >= maxLegalBalls) {
         innings.isComplete = true;
       }
 
