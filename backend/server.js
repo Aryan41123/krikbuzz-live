@@ -11,6 +11,7 @@ import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
 import matchRoutes from "./src/routes/match.routes.js";
+import chatRoutes from "./src/routes/chat.routes.js";
 
 dotenv.config();
 
@@ -34,6 +35,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/matches", matchRoutes);
+app.use("/api/matches", chatRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
