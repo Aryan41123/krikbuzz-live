@@ -12,6 +12,7 @@ import authRoutes from "./src/routes/auth.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
 import matchRoutes from "./src/routes/match.routes.js";
 import chatRoutes from "./src/routes/chat.routes.js";
+import askRoutes from "../backend/src/routes/ask.routes.js";
 
 dotenv.config();
 
@@ -31,7 +32,7 @@ app.use(morgan("dev"));
 app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
-
+app.use("/api/matches", askRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/matches", matchRoutes);
