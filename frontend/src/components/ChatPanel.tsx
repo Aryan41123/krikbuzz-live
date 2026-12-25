@@ -30,7 +30,7 @@ export default function ChatPanel({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const seenIds = useRef(new Set<string>());
 
   const addMessage = useCallback((message: ChatMessage) => {
@@ -107,11 +107,11 @@ export default function ChatPanel({
     };
   }, [matchId, loading, addMessage]);
 
-  // Scroll to the latest message.
+  // Scroll only the chat container to the latest message without moving the page.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
+    if (listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+    }
   }, [messages]);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -166,7 +166,8 @@ export default function ChatPanel({
 
       {/* Messages */}
       <div
-        className="flex-1 space-y-4 overflow-y-auto p-4"
+        ref={listRef}
+        className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-4"
         aria-live="polite"
         aria-label="Fan chat messages"
       >
@@ -217,7 +218,7 @@ export default function ChatPanel({
           );
         })}
 
-        <div ref={bottomRef} />
+
       </div>
 
       {/* Error */}

@@ -7,7 +7,7 @@ import dotenv from "dotenv";
 import http from "http";
 import { Server } from "socket.io";
 import { configureSocket } from "./src/services/socket.service.js";
-import commentaryRoutes from "./routes/commentary.routes.js";
+import commentaryRoutes from "../backend/src/routes/commentary.routes.js";
 import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";

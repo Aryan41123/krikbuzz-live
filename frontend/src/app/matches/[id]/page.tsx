@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import CommentaryPanel from "@/components/CommentaryPanel";
 import { useParams, useRouter } from "next/navigation";
-
+import AskMatchPanel from "@/components/AskMatchPanel";
 import Navbar from "@/components/Navbar";
 import PredictionPanel from "@/components/PredictionPanel";
 import Leaderboard from "@/components/Leaderboard";
@@ -199,6 +200,11 @@ function LiveMatchContent() {
 
   const legalBalls = currentInningsBalls.filter((ball) => ball.isLegal).length;
 
+  const extras = currentInningsBalls.reduce(
+    (total, ball) => total + (ball.extraRuns ?? 0),
+    0,
+  );
+
   const runRate =
     legalBalls > 0 ? ((runs / legalBalls) * 6).toFixed(2) : "0.00";
 
@@ -211,134 +217,161 @@ function LiveMatchContent() {
     innings.isComplete ||
     nextOver > match.oversLimit;
 
+  const teamA = match.teams[0]?.name ?? "Team A";
+  const teamB = match.teams[1]?.name ?? "Team B";
+  const battingTeam =
+    match.teams[
+      innings?.battingTeamIndex ?? (match.currentInnings === 1 ? 0 : 1)
+    ]?.name ?? "Batting Team";
+
   return (
     <main className="min-h-screen bg-[#080f1c] text-white">
       <Navbar />
 
-      <section className="mx-auto max-w-5xl px-4 py-8">
+      <section className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-6 py-6 sm:px-8">
         {/* Match heading */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-6">
           <div>
-            <p className="text-sm text-gray-400">
-              {match.teams[0]?.name ?? "Team A"} vs{" "}
-              {match.teams[1]?.name ?? "Team B"}
+            <h1 className="text-3xl font-bold tracking-tight">
+              {teamA} vs {teamB}
+            </h1>
+            <p className="mt-1 text-sm text-gray-400">
+              T20 • Innings {match.currentInnings}
             </p>
-            <h1 className="mt-1 text-2xl font-bold">Live Match Centre</h1>
           </div>
 
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm font-medium">
             <span
               className={`h-2.5 w-2.5 rounded-full ${
                 connected ? "bg-green-400" : "bg-red-400"
               }`}
             />
-            <span className="text-gray-400">
+            <span className="text-gray-300">
               {connected ? "Connected" : "Reconnecting..."}
             </span>
           </div>
         </div>
+        <div className="mt-6">
+          <CommentaryPanel matchId={match.matchId} />
+        </div>
 
         {/* Scoreboard */}
-        <div className="mt-7 rounded-2xl border border-white/10 bg-[#111c2d] p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-400">
-              {match.teams[
-                innings?.battingTeamIndex ??
-                  (match.currentInnings === 1 ? 0 : 1)
-              ]?.name ?? "Batting Team"}
-            </span>
-
-            <span className="rounded-full bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-400">
-              {match.status.toUpperCase()}
-            </span>
-          </div>
-
-          <div className="mt-5">
-            <p className="text-5xl font-bold tracking-tight">
-              {runs}/{wickets}
-            </p>
-
-            <p className="mt-2 text-gray-400">
-              Overs: {formatOvers(legalBalls)} / {match.oversLimit}
-            </p>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-5">
-            <div>
-              <p className="text-xs text-gray-400">Run Rate</p>
-              <p className="mt-1 text-xl font-semibold">{runRate}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-gray-400">Innings Status</p>
-              <p className="mt-1 text-xl font-semibold">
-                {innings?.isComplete ? "Completed" : "In Progress"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Predictions & Leaderboard */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <PredictionPanel
-            matchId={match.matchId}
-            innings={match.currentInnings}
-            over={nextOver}
-            disabled={predictionDisabled}
-          />
-
-          <Leaderboard matchId={match.matchId} />
-        </div>
-        <div className="mt-8">
-          <ChatPanel matchId={match.matchId} />
-        </div>
-
-        {/* Commentary */}
-        <div className="mt-8">
-          <h2 className="text-xl font-bold">Ball-by-Ball Commentary</h2>
-
-          <p className="mt-1 text-sm text-gray-400">
-            Latest deliveries appear automatically.
-          </p>
-
-          <div className="mt-5 space-y-3">
-            {commentary.length === 0 && (
-              <div className="rounded-xl border border-white/10 bg-[#111c2d] p-5 text-gray-400">
-                Waiting for the first delivery...
-              </div>
-            )}
-
-            {commentary.map((ball) => (
-              <div
-                key={ball.seq}
-                className="flex items-center gap-4 rounded-xl border border-white/10 bg-[#111c2d] p-4"
+        <div className="rounded-xl border border-white/10 bg-[#111c2d] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex flex-col gap-2">
+              <span
+                className={`w-fit rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                  match.status === "live"
+                    ? "bg-red-500/15 text-red-400"
+                    : "bg-white/10 text-gray-300"
+                }`}
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/5 text-sm font-bold">
-                  {ball.over}.{ball.ballInOver}
-                </div>
+                {match.status}
+              </span>
 
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
-                    {ball.bowler} to {ball.batter}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-400">
-                    {getBallLabel(ball)}
-                  </p>
-                </div>
-
-                <span
-                  className={`font-bold ${
-                    ball.wicketType
-                      ? "text-red-400"
-                      : ball.totalRuns === 4 || ball.totalRuns === 6
-                        ? "text-green-400"
-                        : "text-white"
-                  }`}
-                >
-                  {ball.wicketType ? "W" : ball.totalRuns}
-                </span>
+              <div className="text-sm font-medium text-gray-400">
+                {battingTeam} batting
               </div>
-            ))}
+
+              <div className="text-5xl font-bold tracking-tight text-green-400">
+                {runs}/{wickets}
+              </div>
+
+              <div className="text-sm text-gray-400">
+                {formatOvers(legalBalls)} / {match.oversLimit} overs
+              </div>
+            </div>
+
+            <div className="grid grow basis-0 grid-cols-3 gap-6">
+              <div>
+                <div className="text-sm text-gray-400">RR</div>
+                <div className="mt-1 text-xl font-semibold">{runRate}</div>
+              </div>
+
+              <div>
+                <div className="text-sm text-gray-400">Extras</div>
+                <div className="mt-1 text-xl font-semibold">{extras}</div>
+              </div>
+
+              <div>
+                <div className="text-sm text-gray-400">Status</div>
+                <div className="mt-1 text-lg font-semibold">
+                  {innings?.isComplete ? "Completed" : "In Progress"}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Two-column Match Centre */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          {/* Left column: Prediction + Commentary */}
+          <div className="flex flex-col gap-5">
+            <PredictionPanel
+              matchId={match.matchId}
+              innings={match.currentInnings}
+              over={nextOver}
+              disabled={predictionDisabled}
+            />
+
+            <div className="rounded-xl border border-white/10 bg-[#111c2d] p-6">
+              <h2 className="text-lg font-bold">Latest commentary</h2>
+              <p className="mt-1 text-xs text-gray-400">
+                Latest deliveries appear automatically.
+              </p>
+
+              <div className="no-scrollbar mt-4 flex max-h-[400px] flex-col gap-3 overflow-y-auto pr-1">
+                {commentary.length === 0 && (
+                  <p className="text-sm text-gray-400">
+                    Waiting for the first delivery...
+                  </p>
+                )}
+
+                {commentary.map((ball, index) => (
+                  <div
+                    key={ball.seq}
+                    className={`flex items-start justify-between gap-4 ${
+                      index < commentary.length - 1
+                        ? "border-b border-white/10 pb-3"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex flex-col gap-1">
+                      <div className="text-sm font-semibold">
+                        {ball.over}.{ball.ballInOver}{" "}
+                        <span className="font-medium text-gray-400">
+                          {ball.bowler} to {ball.batter}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-400">
+                        {getBallLabel(ball)}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`text-lg font-bold ${
+                        ball.wicketType
+                          ? "text-red-400"
+                          : ball.totalRuns === 4 || ball.totalRuns === 6
+                            ? "text-green-400"
+                            : "text-white"
+                      }`}
+                    >
+                      {ball.wicketType ? "W" : ball.totalRuns}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <CommentaryPanel matchId={match.matchId} />
+          </div>
+
+          {/* Right column: Leaderboard + Fan Chat + Ask AI */}
+          <div className="flex flex-col gap-5">
+            <Leaderboard matchId={match.matchId} />
+            <ChatPanel matchId={match.matchId} />
+            <AskMatchPanel matchId={match.matchId} />
           </div>
         </div>
       </section>
