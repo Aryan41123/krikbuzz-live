@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   PredictionBucket,
@@ -12,6 +12,7 @@ interface Props {
   innings: number;
   over: number;
   disabled?: boolean;
+  overInProgress?: boolean;
 }
 
 const options: {
@@ -41,6 +42,7 @@ export default function PredictionPanel({
   innings,
   over,
   disabled = false,
+  overInProgress = false,
 }: Props) {
   const { token } = useAuth();
 
@@ -49,6 +51,13 @@ export default function PredictionPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    setSelected(null);
+    setSubmitted(false);
+    setError("");
+    setSuccess("");
+  }, [matchId, innings, over]);
 
   const handleSubmit = async () => {
     if (!selected || !token) return;
@@ -127,10 +136,19 @@ export default function PredictionPanel({
           ? "Submitting..."
           : submitted
             ? "Prediction Locked"
-            : disabled
-              ? "Prediction Unavailable"
-              : "Submit Prediction"}
+            : overInProgress
+              ? `Over ${over} In Progress`
+              : disabled
+                ? "Prediction Unavailable"
+                : "Submit Prediction"}
       </button>
+
+      {overInProgress && !submitted && (
+        <p className="mt-2 text-center text-xs text-amber-400">
+          Predictions lock once an over starts. Next window opens at Over{" "}
+          {over + 1}.
+        </p>
+      )}
 
       <p className="mt-3 text-center text-xs text-gray-500">
         Exact prediction: 10 points · Adjacent: 3 points

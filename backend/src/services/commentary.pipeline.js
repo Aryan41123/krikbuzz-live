@@ -71,6 +71,7 @@ export const generateAndBroadcastCommentary = async (ball, io) => {
       matchId: ball.matchId,
       ballSeq: ball.seq,
       text: commentary.text,
+      createdAt: commentary.createdAt,
     });
   } catch (error) {
     console.error(

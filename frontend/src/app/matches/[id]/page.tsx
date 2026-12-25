@@ -211,10 +211,14 @@ function LiveMatchContent() {
   const commentary = [...currentInningsBalls].reverse();
 
   const nextOver = Math.floor(legalBalls / 6) + 1;
+  const overInProgress = currentInningsBalls.some(
+    (ball) => ball.over === nextOver
+  );
   const predictionDisabled =
     match.status !== "live" ||
     !innings ||
     innings.isComplete ||
+    overInProgress ||
     nextOver > match.oversLimit;
 
   const teamA = match.teams[0]?.name ?? "Team A";
@@ -312,6 +316,7 @@ function LiveMatchContent() {
               innings={match.currentInnings}
               over={nextOver}
               disabled={predictionDisabled}
+              overInProgress={overInProgress}
             />
 
             <div className="rounded-xl border border-white/10 bg-[#111c2d] p-6">
@@ -364,7 +369,7 @@ function LiveMatchContent() {
               </div>
             </div>
 
-            <CommentaryPanel matchId={match.matchId} />
+            {/* <CommentaryPanel matchId={match.matchId} /> */}
           </div>
 
           {/* Right column: Leaderboard + Fan Chat + Ask AI */}
