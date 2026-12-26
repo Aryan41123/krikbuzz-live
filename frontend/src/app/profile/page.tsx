@@ -130,12 +130,12 @@ export default function ProfilePage() {
             </h1>
           </div>
 
-          <button
+          {/* <button
             onClick={handleLogout}
             className="rounded-lg border border-white/10 bg-[#111c2d] px-4 py-2 text-sm font-semibold text-gray-200 transition hover:border-red-500/40 hover:bg-red-600/15 hover:text-red-400"
           >
             Logout
-          </button>
+          </button> */}
         </div>
 
         {/* Profile Banner Card */}
