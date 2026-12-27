@@ -8,8 +8,47 @@ const ai = new GoogleGenAI({
 });
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const COOLDOWN_MS = 15 * 60 * 1000;
+let rateLimitedUntil = 0;
+
+const buildFallbackCommentary = (ball) => {
+  const batter = ball.batsman || ball.batter || "The batter";
+  const bowler = ball.bowler || "The bowler";
+
+  if (ball.isWicket) {
+    return `OUT! ${bowler} strikes — ${batter} departs (${ball.wicketType || "wicket"})!`;
+  }
+  if (ball.extraType === "wide") {
+    return `Wide ball from ${bowler}, ${ball.totalRuns} extra added to the total.`;
+  }
+  if (ball.extraType === "noBall") {
+    return `No-ball by ${bowler}! Free hit coming up after ${ball.totalRuns} run(s).`;
+  }
+  if (ball.batterRuns === 6) {
+    return `SIX! ${batter} launches ${bowler} high over the ropes!`;
+  }
+  if (ball.batterRuns === 4) {
+    return `FOUR! Crisp boundary by ${batter} off ${bowler}.`;
+  }
+  if (ball.totalRuns === 0) {
+    return `Dot ball — tight line from ${bowler}, ${batter} defends solidly.`;
+  }
+  return `${batter} works ${bowler} away for ${ball.totalRuns} run${ball.totalRuns === 1 ? "" : "s"}.`;
+};
 
 export const generateCommentary = async (ball, matchContext) => {
+  const isKeyMoment =
+    ball.isWicket || ball.batterRuns === 4 || ball.batterRuns === 6;
+
+  // Save free-tier Gemini quota for key moments, chat moderation, and Ask the Match.
+  if (!isKeyMoment && ball.seq % 3 !== 0) {
+    return { text: buildFallbackCommentary(ball), provider: "template" };
+  }
+
+  if (!process.env.GEMINI_API_KEY || Date.now() < rateLimitedUntil) {
+    return { text: buildFallbackCommentary(ball), provider: "template" };
+  }
+
   const prompt = `
 You are a professional cricket commentator.
 
@@ -36,10 +75,23 @@ Rules:
 5. Return only the commentary sentence.
 `;
 
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: prompt,
-  });
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: prompt,
+    });
 
-  return response.text?.trim() || "The delivery is complete.";
+    return {
+      text: response.text?.trim() || buildFallbackCommentary(ball),
+      provider: "gemini",
+    };
+  } catch (error) {
+    if (error?.status === 429 || String(error?.message).includes("429")) {
+      rateLimitedUntil = Date.now() + COOLDOWN_MS;
+      console.warn("Gemini quota reached; using local commentary fallback for 15 minutes.");
+    } else {
+      console.error("Gemini commentary error:", error.message);
+    }
+    return { text: buildFallbackCommentary(ball), provider: "template" };
+  }
 };

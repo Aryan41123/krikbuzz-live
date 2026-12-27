@@ -39,8 +39,8 @@ export const generateAndBroadcastCommentary = async (ball, io) => {
           : 0,
     };
 
-    // 4. Generate AI commentary
-    const text = await generateCommentary(
+    // 4. Generate commentary (Gemini for key moments, template fallback on quota limit)
+    const { text, provider } = await generateCommentary(
       ball,
       matchContext
     );
@@ -56,7 +56,7 @@ export const generateAndBroadcastCommentary = async (ball, io) => {
           matchId: ball.matchId,
           ballSeq: ball.seq,
           text,
-          provider: "gemini",
+          provider,
         },
       },
       {
