@@ -17,12 +17,15 @@ const getAIClient = () => {
   return ai;
 };
 
-export const moderateMessage = async (message) => {
-  const client = getAIClient();
+const BLOCKED_PATTERN = /\b(kill|murder|beat you|idiot|stupid|hate|slur|die)\b/i;
 
-  const response = await client.models.generateContent({
-    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
-    contents: `
+export const moderateMessage = async (message) => {
+  try {
+    const client = getAIClient();
+
+    const response = await client.models.generateContent({
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+      contents: `
 You are a moderation classifier for a public cricket fan chat.
 
 Classify the following message.
@@ -51,19 +54,25 @@ or
 Message:
 ${JSON.stringify(message)}
     `,
-  });
+    });
 
-  const result = response.text?.trim();
+    const result = response.text?.trim();
 
-  if (!result) {
-    throw new Error("Moderation returned an empty response");
+    if (!result) {
+      throw new Error("Moderation returned an empty response");
+    }
+
+    const parsed = JSON.parse(result);
+
+    if (typeof parsed.approved !== "boolean") {
+      throw new Error("Invalid moderation response");
+    }
+
+    return parsed.approved;
+  } catch (error) {
+    if (error?.status === 429 || String(error?.message).includes("429")) {
+      return !BLOCKED_PATTERN.test(message);
+    }
+    throw error;
   }
-
-  const parsed = JSON.parse(result);
-
-  if (typeof parsed.approved !== "boolean") {
-    throw new Error("Invalid moderation response");
-  }
-
-  return parsed.approved;
 };

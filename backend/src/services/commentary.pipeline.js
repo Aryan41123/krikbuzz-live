@@ -61,7 +61,7 @@ export const generateAndBroadcastCommentary = async (ball, io) => {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
       }
     );
 
