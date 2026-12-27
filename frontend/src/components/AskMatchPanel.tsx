@@ -20,9 +20,7 @@ const suggestions = [
   "What is the current run rate?",
 ];
 
-export default function AskMatchPanel({
-  matchId,
-}: AskMatchPanelProps) {
+export default function AskMatchPanel({ matchId }: AskMatchPanelProps) {
   const { token } = useAuth();
 
   const [question, setQuestion] = useState("");
@@ -54,11 +52,7 @@ export default function AskMatchPanel({
       setLoading(true);
       setError("");
 
-      const response = await askMatchQuestion(
-        matchId,
-        token,
-        trimmedQuestion
-      );
+      const response = await askMatchQuestion(matchId, token, trimmedQuestion);
 
       setConversation((previous) => [
         ...previous,
@@ -73,7 +67,7 @@ export default function AskMatchPanel({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to get an answer. Please try again."
+          : "Unable to get an answer. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -81,13 +75,11 @@ export default function AskMatchPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
+    <section className="rounded-xl border border-white/10 bg-[#111c2d] p-5">
       <div className="mb-5">
         <div className="flex items-center gap-2">
           <span className="text-xl">✦</span>
-          <h2 className="text-xl font-bold text-white">
-            Ask the Match
-          </h2>
+          <h2 className="text-xl font-bold text-white">Ask the Match</h2>
         </div>
 
         <p className="mt-1 text-sm text-slate-400">
@@ -97,9 +89,7 @@ export default function AskMatchPanel({
 
       {conversation.length === 0 && (
         <div className="mb-5">
-          <p className="mb-3 text-sm text-slate-400">
-            Try asking:
-          </p>
+          <p className="mb-3 text-sm text-slate-400">Try asking:</p>
 
           <div className="flex flex-wrap gap-2">
             {suggestions.map((suggestion) => (
@@ -120,12 +110,8 @@ export default function AskMatchPanel({
         {conversation.map((item, index) => (
           <div key={index} className="space-y-3">
             <div className="ml-auto max-w-[90%] rounded-xl bg-green-600/20 p-3">
-              <p className="mb-1 text-xs font-semibold text-green-400">
-                You
-              </p>
-              <p className="text-sm text-white">
-                {item.question}
-              </p>
+              <p className="mb-1 text-xs font-semibold text-green-400">You</p>
+              <p className="text-sm text-white">{item.question}</p>
             </div>
 
             <div className="max-w-[95%] rounded-xl bg-slate-800 p-3">
@@ -146,11 +132,7 @@ export default function AskMatchPanel({
         )}
       </div>
 
-      {error && (
-        <p className="mb-3 text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
 
       <form onSubmit={handleAsk} className="flex gap-2">
         <input

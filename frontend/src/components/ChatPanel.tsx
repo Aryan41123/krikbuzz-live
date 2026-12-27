@@ -147,7 +147,7 @@ export default function ChatPanel({
   };
 
   return (
-    <section className="flex h-[560px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#111c2d]">
+    <section className="flex h-[420px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111c2d] sm:h-[560px]">
       {/* Header */}
       <div className="border-b border-white/10 p-5">
         <div className="flex items-center justify-between">
