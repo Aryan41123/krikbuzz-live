@@ -21,9 +21,17 @@ const app = express();
 
 app.use(helmet());
 
+const allowedOrigins = [
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(",").map((origin) => origin.trim())
+    : []),
+  "https://krikbuzz-live-szg2.onrender.com",
+ 
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: allowedOrigins,
   })
 );
 
@@ -60,7 +68,7 @@ const httpServer = http.createServer(app);
 // Attach Socket.IO
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
   },
 });
