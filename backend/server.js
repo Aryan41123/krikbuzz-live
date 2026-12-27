@@ -7,18 +7,19 @@ import dotenv from "dotenv";
 import http from "http";
 import { Server } from "socket.io";
 import { configureSocket } from "./src/services/socket.service.js";
-import commentaryRoutes from "../backend/src/routes/commentary.routes.js";
+import commentaryRoutes from "./src/routes/commentary.routes.js";
 import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.routes.js";
 import adminRoutes from "./src/routes/admin.routes.js";
 import matchRoutes from "./src/routes/match.routes.js";
 import chatRoutes from "./src/routes/chat.routes.js";
-import askRoutes from "../backend/src/routes/ask.routes.js";
+import askRoutes from "./src/routes/ask.routes.js";
 
 dotenv.config();
 
 const app = express();
 
+app.set("trust proxy", 1);
 app.use(helmet());
 
 const allowedOrigins = [
