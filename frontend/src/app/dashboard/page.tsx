@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import Navbar from "@/components/Navbar";
 import { getMatches, Match } from "@/services/match.services";
+import { createMatchSocket } from "@/lib/socket";
+import { Ball } from "@/types/cricket";
 import { useAuth } from "@/context/AuthContext";
 
 function ArrowRightIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -37,6 +39,7 @@ export default function DashboardPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const seenBallKeys = useRef(new Set<string>());
 
   useEffect(() => {
     if (authLoading) return;
@@ -57,6 +60,84 @@ export default function DashboardPage() {
         setLoading(false);
       });
   }, [user, authLoading, router]);
+
+  // Subscribe to live ball updates for active matches on the dashboard.
+  useEffect(() => {
+    if (loading || !user || matches.length === 0) return;
+
+    const liveMatchIds = matches
+      .filter((m) => m.status === "live")
+      .map((m) => m.matchId);
+
+    if (liveMatchIds.length === 0) return;
+
+    const socket = createMatchSocket();
+
+    socket.on("connect", () => {
+      for (const id of liveMatchIds) {
+        socket.emit("match:join", {
+          matchId: id,
+          since: Number.MAX_SAFE_INTEGER,
+        });
+      }
+    });
+
+    socket.on("ball", (ball: Ball & { isWicket?: boolean }) => {
+      // If demo match reset to seq 1 after completing, refresh cleanly from API.
+      if (ball.seq === 1 && seenBallKeys.current.size > 0) {
+        seenBallKeys.current.clear();
+        getMatches()
+          .then((res) => setMatches(res.matches))
+          .catch(() => {});
+        return;
+      }
+
+      const key = `${ball.matchId}:${ball.seq}`;
+      if (seenBallKeys.current.has(key)) return;
+      seenBallKeys.current.add(key);
+
+      setMatches((prev) =>
+        prev.map((m) => {
+          if (m.matchId !== ball.matchId) return m;
+
+          return {
+            ...m,
+            innings: m.innings.map((inn) => {
+              if (inn.number !== ball.innings) return inn;
+
+              const runs = inn.runs + ball.totalRuns;
+              const extras = inn.extras + (ball.extraRuns ?? 0);
+              const wickets =
+                inn.wickets + (ball.isWicket || ball.wicketType ? 1 : 0);
+              const legalBalls = inn.legalBalls + (ball.isLegal ? 1 : 0);
+              const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+              const runRate =
+                legalBalls > 0 ? ((runs * 6) / legalBalls).toFixed(2) : "0.00";
+              const isComplete =
+                wickets >= 10 || legalBalls >= m.oversLimit * 6;
+
+              return {
+                ...inn,
+                runs,
+                extras,
+                wickets,
+                legalBalls,
+                overs,
+                runRate,
+                isComplete,
+              };
+            }),
+          };
+        })
+      );
+    });
+
+    socket.connect();
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [loading, user, matches.length]);
 
   if (authLoading || !user) {
     return (

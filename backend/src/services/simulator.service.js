@@ -25,9 +25,24 @@ const OUTCOMES = [
   { batterRuns: 0, extraType: "noBall", extraRuns: 1 },
 ];
 
+export const syncDemoNextSeq = async () => {
+  const [match, lastBall] = await Promise.all([
+    Match.findOne({ matchId: "demo" }),
+    Ball.findOne({ matchId: "demo" }).sort({ seq: -1 }).select("seq").lean(),
+  ]);
+
+  if (match && lastBall && match.nextSeq <= lastBall.seq) {
+    match.nextSeq = lastBall.seq + 1;
+    await match.save();
+  }
+};
+
 export const ensureDemoMatch = async () => {
   const existing = await Match.findOne({ matchId: "demo" });
-  if (existing) return existing;
+  if (existing) {
+    await syncDemoNextSeq();
+    return existing;
+  }
 
   return Match.create({
     matchId: "demo",
@@ -134,8 +149,11 @@ export const startSimulator = (matchId, io) => {
 
       console.log(`Simulator: ${matchId} | seq ${ball.seq} | ${ball.totalRuns} runs`);
     } catch (error) {
-      // Log and continue so transient errors never permanently stop the simulator.
+      // Log and self-heal if nextSeq ever fell behind existing balls.
       console.error("Simulator delivery failed:", error.message);
+      if (error.code === 11000 && matchId === "demo") {
+        await syncDemoNextSeq().catch(() => {});
+      }
     }
   };
 
