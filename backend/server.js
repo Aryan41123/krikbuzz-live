@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import http from "http";
 import { Server } from "socket.io";
 import { configureSocket } from "./src/services/socket.service.js";
+import { ensureDemoMatch, startSimulator } from "./src/services/simulator.service.js";
 import commentaryRoutes from "./src/routes/commentary.routes.js";
 import connectDB from "./src/config/db.js";
 import authRoutes from "./src/routes/auth.routes.js";
@@ -85,11 +86,13 @@ const startServer = async () => {
   }
 
   await connectDB();
+  await ensureDemoMatch();
 
   const PORT = process.env.PORT || 5000;
 
   httpServer.listen(PORT, () => {
     console.log(`Krikbuzz API running on port ${PORT}`);
+    startSimulator("demo", io);
   });
 };
 
